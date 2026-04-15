@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Language Detective</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&amp;family=Playfair+Display:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+html, body { height: 100%; margin: 0; }
+body { font-family: 'DM Sans', sans-serif; }
+.font-display { font-family: 'Playfair Display', serif; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+.fade-up { animation: fadeUp 0.5s ease forwards; }
+.fade-up-1 { animation-delay: 0.05s; opacity: 0; }
+.fade-up-2 { animation-delay: 0.15s; opacity: 0; }
+.fade-up-3 { animation-delay: 0.25s; opacity: 0; }
+.fade-up-4 { animation-delay: 0.35s; opacity: 0; }
+.fade-up-5 { animation-delay: 0.45s; opacity: 0; }
+@keyframes pulse-ring { 0% { transform: scale(1); opacity: 0.6; } 100% { transform: scale(1.8); opacity: 0; } }
+.mic-pulse::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid currentColor; animation: pulse-ring 1.2s ease-out infinite; }
+.toast-enter { animation: fadeUp 0.3s ease forwards; }
+textarea:focus, select:focus, button:focus-visible { outline: 2px solid var(--c-primary); outline-offset: 2px; }
+:root {
+  --c-bg: #0f1117;
+  --c-surface: #1a1d2e;
+  --c-text: #e8e6f0;
+  --c-primary: #6c63ff;
+  --c-secondary: #3a3650;
+}
+</style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full overflow-auto" style="background:var(--c-bg);color:var(--c-text)">
+  <div id="app" class="w-full min-h-full flex flex-col items-center px-4 py-8 pb-16">
+   <!-- Header -->
+   <header class="text-center mb-8 fade-up fade-up-1 w-full">
+    <h1 id="el-title" class="font-display text-4xl md:text-5xl mb-2" style="color:var(--c-primary)">Language Detective</h1>
+    <p id="el-subtitle" class="text-lg opacity-70">Detect, translate &amp; listen</p>
+   </header>
+   <main class="w-full max-w-2xl flex flex-col gap-6">
+    <!-- Input Card -->
+    <section class="rounded-2xl p-5 fade-up fade-up-2" style="background:var(--c-surface)" aria-label="Text input">
+     <label for="input-text" class="block text-sm font-semibold mb-2 opacity-60 uppercase tracking-wider">Your Text</label>
+     <textarea id="input-text" rows="4" class="w-full rounded-xl p-4 text-base resize-none border-0" style="background:var(--c-bg);color:var(--c-text)" placeholder="Type or speak something in any language…"></textarea>
+     <div id="input-meta" class="text-xs opacity-50 mt-2 mb-3">0 characters</div>
+     <div class="flex flex-wrap items-center gap-2 mb-3">
+      <button id="mic-btn" class="relative flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition hover:brightness-125" style="background:var(--c-secondary);color:var(--c-text)" aria-label="Voice input"> <i data-lucide="mic" style="width:16px;height:16px"></i> <span id="mic-label">Voice</span> </button>
+      <button id="speak-input-btn" class="relative flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition hover:brightness-125" style="background:var(--c-secondary);color:var(--c-text)" aria-label="Speak input"> <i data-lucide="volume-2" style="width:16px;height:16px"></i> Speak </button>
+      <button id="clear-btn" class="relative flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold transition hover:brightness-125" style="background:var(--c-secondary);color:var(--c-text)" aria-label="Clear input"> <i data-lucide="trash-2" style="width:16px;height:16px"></i> Clear </button>
+      <div id="detected-lang" class="flex items-center gap-2 text-xs font-medium opacity-0 transition-opacity ml-auto" role="status" aria-live="polite">
+       <i data-lucide="scan-search" style="width:14px;height:14px;color:var(--c-primary)"></i> <span id="detected-lang-text"></span>
+      </div>
+     </div>
+     <div class="flex gap-2 justify-end">
+      <button id="detect-only-btn" class="px-4 py-2 rounded-lg text-sm font-semibold transition hover:brightness-125" style="background:var(--c-secondary);color:var(--c-text)">Detect Language</button>
+      <button id="detect-btn" class="px-4 py-2 rounded-lg text-sm font-bold text-white transition hover:brightness-110" style="background:var(--c-primary)">Detect &amp; Translate</button>
+     </div>
+    </section><!-- Target Language -->
+    <section class="rounded-2xl p-5 fade-up fade-up-3" style="background:var(--c-surface)">
+     <label for="target-lang" class="block text-sm font-semibold mb-2 opacity-60 uppercase tracking-wider">Target Language</label>
+     <select id="target-lang" class="w-full rounded-xl px-4 py-2.5 text-sm border-0 cursor-pointer" style="background:var(--c-bg);color:var(--c-text)"> <option value="en">English</option> <option value="es">Spanish</option> <option value="fr">French</option> <option value="de">German</option> <option value="pt">Portuguese</option> <option value="ru">Russian</option> <option value="ja">Japanese</option> <option value="zh">Chinese</option> <option value="ko">Korean</option> <option value="ar">Arabic</option> <option value="hi">Hindi</option> <option value="ml">Malayalam</option> <option value="ta">Tamil</option> <option value="te">Telugu</option> <option value="kn">Kannada</option> <option value="bn">Bengali</option> </select>
+    </section><!-- Output Card -->
+    <section class="rounded-2xl p-5 fade-up fade-up-4" style="background:var(--c-surface)" aria-label="Translation output">
+     <div class="flex items-center justify-between mb-3">
+      <span class="text-sm font-semibold opacity-60 uppercase tracking-wider">Translation</span>
+      <button id="copy-btn" class="flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold transition hover:brightness-125" style="background:var(--c-secondary);color:var(--c-text)" aria-label="Copy translation"> <i data-lucide="copy" style="width:14px;height:14px"></i> Copy </button>
+     </div>
+     <div id="output-text" class="min-h-[100px] rounded-xl p-4 text-base whitespace-pre-wrap" style="background:var(--c-bg);color:var(--c-text);opacity:0.5">
+      Translation will appear here…
+     </div>
+    </section>
+   <!-- History -->
+   <section class="rounded-2xl p-5 fade-up fade-up-5" style="background:var(--c-surface)" aria-label="History">
+    <h3 class="text-sm font-semibold opacity-60 uppercase tracking-wider mb-3">Recent Translations</h3>
+    <div id="history-list" class="space-y-2 max-h-40 overflow-y-auto rounded-lg" style="background:var(--c-bg)">
+     <div class="p-3 text-xs opacity-50 text-center">No translations yet</div>
+    </div>
+   </section><!-- Toast -->
+   <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 px-5 py-3 rounded-lg text-sm font-semibold pointer-events-none opacity-0 transition-opacity z-50 shadow-lg" style="background:var(--c-primary);color:#fff" role="alert"></div>
+  </div>
+  <script>
+// ── Language detection via Naive Bayes on character n-grams ──
+const LANG_PROFILES = {
+  en: { name: 'English', code: 'en', ranges: [[0x0041,0x007A]], common: 'the and is in to of a for that it with as on was at by an be this have from or one had but not what all were we when your can said there use each which she do how their if will up other about out many then them these so some her would make like him into time has look two more write go see number no way could people my than first been call who its now find long down day did get come made may part' },
+  hi: { name: 'Hindi', code: 'hi', ranges: [[0x0900,0x097F]], common: '' },
+  ml: { name: 'Malayalam', code: 'ml', ranges: [[0x0D00,0x0D7F]], common: '' },
+  ta: { name: 'Tamil', code: 'ta', ranges: [[0x0B80,0x0BFF]], common: '' },
+  te: { name: 'Telugu', code: 'te', ranges: [[0x0C00,0x0C7F]], common: '' },
+  kn: { name: 'Kannada', code: 'kn', ranges: [[0x0C80,0x0CFF]], common: '' },
+  bn: { name: 'Bengali', code: 'bn', ranges: [[0x0980,0x09FF]], common: '' },
+  ar: { name: 'Arabic', code: 'ar', ranges: [[0x0600,0x06FF]], common: '' },
+  ja: { name: 'Japanese', code: 'ja', ranges: [[0x3040,0x30FF],[0x4E00,0x9FFF]], common: '' },
+  zh: { name: 'Chinese', code: 'zh', ranges: [[0x4E00,0x9FFF]], common: '' },
+  ko: { name: 'Korean', code: 'ko', ranges: [[0xAC00,0xD7AF],[0x1100,0x11FF]], common: '' },
+  ru: { name: 'Russian', code: 'ru', ranges: [[0x0400,0x04FF]], common: '' },
+  es: { name: 'Spanish', code: 'es', ranges: [[0x0041,0x007A],[0x00C0,0x00FF]], common: 'de la que el en y los del las un por con no una su para es al lo como más pero sus le ya o este sí porque esta entre cuando muy sin sobre también me hasta hay donde quien desde todo nos durante uno les ni contra otros ese eso ante' },
+  fr: { name: 'French', code: 'fr', ranges: [[0x0041,0x007A],[0x00C0,0x00FF]], common: "de la le et les des une en du un que est pour qui dans ce il pas plus je ne son sur se au avec tout faire sont comme mais nous ont aussi été" },
+  de: { name: 'German', code: 'de', ranges: [[0x0041,0x007A],[0x00C0,0x00FF]], common: 'der die und in den von zu das mit sich des auf für ist im dem nicht ein eine als auch es an werden aus er hat dass sie nach wird bei einer um am sind noch wie einem über einen das so zum kann ihr meine' },
+  pt: { name: 'Portuguese', code: 'pt', ranges: [[0x0041,0x007A],[0x00C0,0x00FF]], common: 'de a o que e do da em um para é com não uma os no se na por mais as dos como mas foi ao ele das tem à seu sua ou ser quando muito há nos já está eu também só pelo pela até isso ela entre era depois sem mesmo aos ter seus quem nas me esse eles' },
+};
+
+function inRange(cp, ranges) { return ranges.some(([lo,hi]) => cp >= lo && cp <= hi); }
+
+function detectLanguage(text) {
+  if (!text.trim()) return null;
+  const scores = {};
+  // Script-based scoring
+  for (const ch of text) {
+    const cp = ch.codePointAt(0);
+    for (const [lang, p] of Object.entries(LANG_PROFILES)) {
+      if (inRange(cp, p.ranges)) scores[lang] = (scores[lang] || 0) + 1;
+    }
+  }
+  // For Latin-script languages, use word frequency overlap
+  const latinLangs = ['en','es','fr','de','pt'];
+  const words = text.toLowerCase().split(/\s+/);
+  for (const lang of latinLangs) {
+    const commonWords = new Set(LANG_PROFILES[lang].common.split(' '));
+    if (!commonWords.size) continue;
+    let hits = 0;
+    for (const w of words) if (commonWords.has(w)) hits++;
+    scores[lang] = (scores[lang] || 0) + hits * 3;
+  }
+  // Specific script languages get a bonus for unique ranges
+  const uniqueScriptLangs = ['hi','ml','ta','te','kn','bn','ar','ko','ru'];
+  for (const lang of uniqueScriptLangs) {
+    if (scores[lang]) scores[lang] *= 2;
+  }
+  // Japanese vs Chinese disambiguation
+  if (scores['ja'] && scores['zh']) {
+    const hasKana = [...text].some(ch => { const cp = ch.codePointAt(0); return (cp >= 0x3040 && cp <= 0x30FF); });
+    if (hasKana) { scores['ja'] *= 3; } else { scores['zh'] *= 2; }
+  }
+
+  let best = null, bestScore = 0;
+  for (const [lang, s] of Object.entries(scores)) {
+    if (s > bestScore) { best = lang; bestScore = s; }
+  }
+  return best || 'en';
+}
+
+// ── Translation via MyMemory API ──
+async function translateText(text, sourceLang, targetLang) {
+  if (sourceLang === targetLang) return text;
+  const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sourceLang}|${targetLang}`;
+  const res = await fetch(url);
+  const data = await res.json();
+  if (data.responseStatus === 200 && data.responseData?.translatedText) {
+    const t = data.responseData.translatedText;
+    // MyMemory returns uppercase error messages sometimes
+    if (t.toUpperCase() === t && t.length > 30) throw new Error('Translation unavailable');
+    return t;
+  }
+  throw new Error('Translation failed');
+}
+
+// ── App state ──
+let currentTranslation = '';
+let isListening = false;
+let recognition = null;
+let recognitionBaseText = '';
+let availableVoices = [];
+
+const $ = id => document.getElementById(id);
+
+const VOICE_LOCALE_MAP = {
+  en: ['en-US', 'en-GB', 'en-AU', 'en-CA', 'en-NZ', 'en-IN'],
+  hi: ['hi-IN', 'hi'],
+  ml: ['ml-IN', 'ml'],
+  ta: ['ta-IN', 'ta'],
+  te: ['te-IN', 'te'],
+  kn: ['kn-IN', 'kn'],
+  bn: ['bn-IN', 'bn', 'bn-BD'],
+  ar: ['ar-SA', 'ar-EG', 'ar-AE', 'ar', 'ar-DZ', 'ar-MA', 'ar-TN'],
+  ja: ['ja-JP', 'ja'],
+  zh: ['zh-CN', 'zh-HK', 'zh-TW', 'zh', 'cmn', 'yue'],
+  ko: ['ko-KR', 'ko'],
+  ru: ['ru-RU', 'ru'],
+  es: ['es-ES', 'es-MX', 'es-US', 'es', 'es-AR', 'es-CO'],
+  fr: ['fr-FR', 'fr-CA', 'fr', 'fr-BE', 'fr-CH'],
+  de: ['de-DE', 'de', 'de-AT', 'de-CH'],
+  pt: ['pt-PT', 'pt-BR', 'pt']
+};
+
+function selectBestVoice(targetLang, voices) {
+  const match = targetLang.toLowerCase();
+  const locales = VOICE_LOCALE_MAP[match] || [match];
+
+  for (const locale of locales) {
+    const exact = voices.find(v => v.lang.toLowerCase() === locale.toLowerCase());
+    if (exact) return exact;
+  }
+
+  const langVoice = voices.find(v => v.lang.toLowerCase().startsWith(match));
+  if (langVoice) return langVoice;
+
+  const hints = {
+    hi: ['hindi', 'indic', 'india'],
+    ml: ['malayalam', 'indic', 'india'],
+    ta: ['tamil', 'indic', 'india'],
+    te: ['telugu', 'indic', 'india'],
+    kn: ['kannada', 'indic', 'india'],
+    bn: ['bengali', 'indic', 'india', 'bangladesh'],
+    ar: ['arabic', 'saudi', 'egyptian', 'middle', 'east'],
+    ja: ['japanese', 'japan'],
+    zh: ['chinese', 'mandarin', 'cantonese', 'simplified', 'traditional'],
+    ko: ['korean', 'korea'],
+    ru: ['russian', 'russia'],
+    es: ['spanish', 'espanol', 'castilian', 'mexico'],
+    fr: ['french', 'francais'],
+    de: ['german', 'deutsch'],
+    pt: ['portuguese', 'portugues', 'brazil', 'brasilian']
+  }[match] || [];
+
+  for (const hint of hints) {
+    const voice = voices.find(v => 
+      v.name.toLowerCase().includes(hint) || 
+      v.voiceURI.toLowerCase().includes(hint) ||
+      v.lang.toLowerCase().includes(hint)
+    );
+    if (voice) return voice;
+  }
+
+  if (voices.length > 0) {
+    return voices[0];
+  }
+
+  return null;
+}
+
+function showToast(msg, duration = 2500) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.style.opacity = '1';
+  setTimeout(() => t.style.opacity = '0', duration);
+}
+
+function updateInputMeta() {
+  const text = $('input-text').value;
+  const count = text.length;
+  const words = text.trim().length ? text.trim().split(/\s+/).length : 0;
+  $('input-meta').textContent = `${count} characters • ${words} words`;
+}
+
+function clearInput() {
+  $('input-text').value = '';
+  currentTranslation = '';
+  $('output-text').textContent = 'Translation will appear here…';
+  $('output-text').style.opacity = '0.5';
+  $('detected-lang').style.opacity = '0';
+  updateInputMeta();
+}
+
+async function copyTranslation() {
+  if (!currentTranslation) {
+    showToast('No translation to copy');
+    return;
+  }
+  try {
+    await navigator.clipboard.writeText(currentTranslation);
+    showToast('Translation copied to clipboard');
+  } catch (err) {
+    showToast('Unable to copy translation');
+  }
+}
+
+const HISTORY_KEY = 'lang_detect_history';
+
+function saveToHistory(input, detectedLang, translation, targetLang) {
+  const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+  history.unshift({ input, detectedLang, translation, targetLang, timestamp: Date.now() });
+  if (history.length > 5) history.pop();
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  updateHistoryDisplay();
+}
+
+function updateHistoryDisplay() {
+  const history = JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]');
+  const list = $('history-list');
+  list.innerHTML = '';
+  if (history.length === 0) {
+    list.innerHTML = '<div class="p-3 text-xs opacity-50 text-center">No translations yet</div>';
+    return;
+  }
+  for (const item of history) {
+    const div = document.createElement('div');
+    div.className = 'p-3 rounded-lg text-xs border-l-2 cursor-pointer transition hover:opacity-80';
+    div.style.borderColor = 'var(--c-primary)';
+    div.style.background = 'var(--c-surface)';
+    const inputPreview = item.input.substring(0, 35) + (item.input.length > 35 ? '...' : '');
+    div.innerHTML = `<div class="font-semibold opacity-70">${item.detectedLang} <span style="color:var(--c-primary)">→</span> ${item.targetLang.toUpperCase()}</div><div class="text-xs opacity-60 mt-1">${inputPreview}</div>`;
+    div.title = `${item.input} → ${item.translation}`;
+    list.appendChild(div);
+  }
+}
+
+async function handleDetectTranslate() {
+  const text = $('input-text').value.trim();
+  if (!text) { showToast('Please enter some text first'); return; }
+
+  const btn = $('detect-btn');
+  btn.textContent = 'Detecting…';
+  btn.disabled = true;
+
+  try {
+    const lang = detectLanguage(text);
+    const langInfo = LANG_PROFILES[lang] || { name: lang, code: lang };
+
+    $('detected-lang').style.opacity = '1';
+    $('detected-lang-text').textContent = `Detected: ${langInfo.name}`;
+
+    btn.textContent = 'Translating…';
+    const targetLang = $('target-lang').value;
+    const translated = await translateText(text, langInfo.code, targetLang);
+
+    currentTranslation = translated;
+    $('output-text').textContent = translated;
+    $('output-text').style.opacity = '1';
+
+    speakTranslation();
+
+    saveToHistory(text, langInfo.name, translated, targetLang);
+
+    showToast('Translation complete!');
+  } catch (e) {
+    showToast('Translation error — try again');
+    $('output-text').textContent = 'Translation unavailable for this language pair.';
+    $('output-text').style.opacity = '0.7';
+  }
+  btn.textContent = 'Detect & Translate';
+  btn.disabled = false;
+}
+
+async function handleDetectOnly() {
+  const text = $('input-text').value.trim();
+  if (!text) { showToast('Please enter some text first'); return; }
+  const lang = detectLanguage(text);
+  const langInfo = LANG_PROFILES[lang] || { name: lang, code: lang };
+  $('detected-lang').style.opacity = '1';
+  $('detected-lang-text').textContent = `Detected: ${langInfo.name}`;
+  showToast('Language detected!');
+}
+
+
+async function ensureVoicesLoaded() {
+  const synth = window.speechSynthesis;
+  let voices = synth.getVoices();
+    if (voices.length) {
+      availableVoices = voices;
+      return voices;
+    }
+  return new Promise(resolve => {
+    const handler = () => {
+      voices = synth.getVoices();
+      if (voices.length) {
+        synth.removeEventListener('voiceschanged', handler);
+        availableVoices = voices;
+        resolve(voices);
+      }
+    };
+    synth.addEventListener('voiceschanged', handler);
+    setTimeout(() => {
+      synth.removeEventListener('voiceschanged', handler);
+      availableVoices = synth.getVoices();
+      resolve(synth.getVoices());
+    }, 1000);
+  });
+}
+
+async function speakTranslation() {
+  if (!currentTranslation || !('speechSynthesis' in window)) return;
+  const targetLang = $('target-lang').value;
+  const targetLocale = VOICE_LOCALE_MAP[targetLang]?.[0] || targetLang;
+  const utter = new SpeechSynthesisUtterance(currentTranslation);
+  utter.lang = targetLocale;
+  utter.rate = 0.95;
+  utter.pitch = 1;
+  utter.volume = 1;
+
+  const voices = await ensureVoicesLoaded();
+  const voicesToUse = voices.length ? voices : availableVoices;
+  const targetVoice = selectBestVoice(targetLang, voicesToUse) || selectBestVoice(targetLocale, voicesToUse) || voicesToUse[0];
+  if (targetVoice) {
+    utter.voice = targetVoice;
+  } else {
+    showToast(`No installed voice available for ${targetLang}. Install a browser/OS voice pack for that language.`);
+  }
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utter);
+}
+
+async function speakInput() {
+  const text = $('input-text').value.trim();
+  if (!text || !('speechSynthesis' in window)) return;
+  const lang = detectLanguage(text);
+  const utter = new SpeechSynthesisUtterance(text);
+  utter.lang = VOICE_LOCALE_MAP[lang]?.[0] || lang;
+  utter.rate = 0.95;
+  utter.pitch = 1;
+  utter.volume = 1;
+  const voices = await ensureVoicesLoaded();
+  const voicesToUse = voices.length ? voices : availableVoices;
+  const targetVoice = selectBestVoice(lang, voicesToUse) || selectBestVoice(utter.lang, voicesToUse) || voicesToUse[0];
+  if (targetVoice) {
+    utter.voice = targetVoice;
+  } else {
+    showToast(`No installed voice available for ${lang}. Install a browser/OS voice pack for that language.`);
+  }
+  speechSynthesis.cancel();
+  speechSynthesis.speak(utter);
+}
+function toggleMic() {
+  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+    showToast('Voice not supported in this browser — try Chrome or Edge');
+    return;
+  }
+  if (isListening) {
+    recognition?.stop();
+    return;
+  }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.continuous = false;
+  recognition.interimResults = true;
+  recognition.lang = 'en-US';
+  recognition.maxAlternatives = 1;
+
+  recognitionBaseText = $('input-text').value.trim();
+
+  let silenceTimeout;
+  const resetSilenceTimer = () => {
+    clearTimeout(silenceTimeout);
+    silenceTimeout = setTimeout(() => {
+      if (isListening) recognition.stop();
+    }, 3000);
+  };
+
+  recognition.onstart = () => {
+    isListening = true;
+    $('mic-btn').classList.add('mic-pulse');
+    $('mic-btn').style.color = '#ff4466';
+    $('mic-label').textContent = 'Listening…';
+    resetSilenceTimer();
+  };
+
+  recognition.onresult = (e) => {
+    resetSilenceTimer();
+    let transcript = '';
+    
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      transcript += e.results[i][0].transcript;
+    }
+    
+    if (transcript.trim()) {
+      $('input-text').value = (recognitionBaseText + ' ' + transcript).trim();
+    }
+  };
+
+  recognition.onend = () => {
+    clearTimeout(silenceTimeout);
+    isListening = false;
+    $('mic-btn').classList.remove('mic-pulse');
+    $('mic-btn').style.color = 'var(--c-text)';
+    $('mic-label').textContent = 'Voice';
+    recognition = null;
+  };
+
+  recognition.onerror = (e) => {
+    clearTimeout(silenceTimeout);
+    // Silently ignore most errors - only show critical ones
+    if (e.error === 'not-allowed') {
+      showToast('Please allow microphone access in your browser settings');
+    } else if (e.error === 'service-not-allowed') {
+      showToast('Voice service not available — try refreshing');
+    } else if (e.error === 'network') {
+      showToast('Network error — check your connection');
+    }
+    // Silently ignore: no-speech, aborted, audio-capture, bad-grammar
+  };
+
+  try {
+    recognition.start();
+  } catch (err) {
+    clearTimeout(silenceTimeout);
+    isListening = false;
+    $('mic-btn').classList.remove('mic-pulse');
+    $('mic-label').textContent = 'Voice';
+  }
+}
+
+// ── Events ──
+document.addEventListener('DOMContentLoaded', () => {
+  lucide.createIcons();
+  ensureVoicesLoaded();
+  $('detect-btn').addEventListener('click', handleDetectTranslate);
+  $('mic-btn').addEventListener('click', toggleMic);
+  $('clear-btn').addEventListener('click', clearInput);
+  $('copy-btn').addEventListener('click', copyTranslation);
+  $('speak-input-btn').addEventListener('click', speakInput);
+  $('detect-only-btn').addEventListener('click', handleDetectOnly);
+  // Enter key shortcut
+  $('input-text').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleDetectTranslate(); }
+  });
+  $('input-text').addEventListener('input', updateInputMeta);
+  updateInputMeta();
+  updateHistoryDisplay();
+});
+
+// ── Element SDK ──
+const defaultConfig = {
+  app_title: 'Language Detective',
+  subtitle: 'Detect, translate & listen',
+  background_color: '#0f1117',
+  surface_color: '#1a1d2e',
+  text_color: '#e8e6f0',
+  primary_color: '#6c63ff',
+  secondary_color: '#3a3650',
+  font_family: 'DM Sans',
+  font_size: 16
+};
+
+function applyConfig(config) {
+  const c = { ...defaultConfig, ...config };
+  document.documentElement.style.setProperty('--c-bg', c.background_color);
+  document.documentElement.style.setProperty('--c-surface', c.surface_color);
+  document.documentElement.style.setProperty('--c-text', c.text_color);
+  document.documentElement.style.setProperty('--c-primary', c.primary_color);
+  document.documentElement.style.setProperty('--c-secondary', c.secondary_color);
+  document.body.style.color = c.text_color;
+  document.body.style.background = c.background_color;
+
+  const title = $('el-title');
+  const sub = $('el-subtitle');
+  if (title) { title.textContent = c.app_title; title.style.color = c.primary_color; }
+  if (sub) sub.textContent = c.subtitle;
+
+  const font = c.font_family || defaultConfig.font_family;
+  const base = c.font_size || defaultConfig.font_size;
+  document.body.style.fontFamily = `${font}, DM Sans, sans-serif`;
+  if (title) title.style.fontSize = `${base * 2.5}px`;
+  if (sub) sub.style.fontSize = `${base * 1.1}px`;
+}
+
+if (window.elementSdk) {
+  window.elementSdk.init({
+    defaultConfig,
+    onConfigChange: async (config) => applyConfig(config),
+    mapToCapabilities: (config) => {
+      const c = { ...defaultConfig, ...config };
+      const mk = (key) => ({
+        get: () => c[key] || defaultConfig[key],
+        set: (v) => { c[key] = v; window.elementSdk.setConfig({ [key]: v }); }
+      });
+      return {
+        recolorables: [mk('background_color'), mk('surface_color'), mk('text_color'), mk('primary_color'), mk('secondary_color')],
+        borderables: [],
+        fontEditable: mk('font_family'),
+        fontSizeable: { get: () => c.font_size || defaultConfig.font_size, set: (v) => { c.font_size = v; window.elementSdk.setConfig({ font_size: v }); } }
+      };
+    },
+    mapToEditPanelValues: (config) => {
+      const c = { ...defaultConfig, ...config };
+      return new Map([['app_title', c.app_title], ['subtitle', c.subtitle]]);
+    }
+  });
+}
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9ecc49efe7e0384f',t:'MTc3NjI3MDE0NC4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
