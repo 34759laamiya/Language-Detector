@@ -23,3 +23,8 @@ if __name__ == "__main__":
     app.run(debug=True)
 import os
 app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
+import joblib
+
+if not os.path.exists("language_model.pkl"):
+    from train_model import model
+    joblib.dump(model, "language_model.pkl")
