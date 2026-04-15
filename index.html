@@ -143,9 +143,23 @@ function detectLanguage(text) {
   return best || 'en';
 }
 
+// ── Translation cache ──
+const translationCache = {};
+
+function getCacheKey(text, sourceLang, targetLang) {
+  return `${sourceLang}|${targetLang}|${text.toLowerCase().trim()}`;
+}
+
 // ── Translation via MyMemory API ──
 async function translateText(text, sourceLang, targetLang) {
   if (sourceLang === targetLang) return text;
+  
+  // Check cache first
+  const cacheKey = getCacheKey(text, sourceLang, targetLang);
+  if (cacheKey in translationCache) {
+    return translationCache[cacheKey];
+  }
+  
   const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sourceLang}|${targetLang}`;
   const res = await fetch(url);
   const data = await res.json();
@@ -153,6 +167,8 @@ async function translateText(text, sourceLang, targetLang) {
     const t = data.responseData.translatedText;
     // MyMemory returns uppercase error messages sometimes
     if (t.toUpperCase() === t && t.length > 30) throw new Error('Translation unavailable');
+    // Cache the result
+    translationCache[cacheKey] = t;
     return t;
   }
   throw new Error('Translation failed');
